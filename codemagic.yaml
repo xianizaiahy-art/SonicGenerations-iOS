@@ -14,7 +14,8 @@ workflows:
       - name: Download ISO and extract default.xex
         script: |
           mkdir -p game_input/extracted
-          curl -L "$ISO_URL" -o game_input/sonicgen.iso
+          DIRECT_URL=$(echo "$ISO_URL" | sed 's|/u/|/api/file/|')
+          curl -L "$DIRECT_URL" -o game_input/sonicgen.iso
           ls -lh game_input/sonicgen.iso
           if command -v extract-xiso >/dev/null 2>&1; then
             extract-xiso -d game_input/extracted -x game_input/sonicgen.iso
