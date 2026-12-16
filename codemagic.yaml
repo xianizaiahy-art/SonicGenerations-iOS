@@ -10,12 +10,65 @@ workflows:
     scripts:
       - name: Install build dependencies
         script: |
-          brew install cmake ninja python@3 p7zip
+          brew install cmake ninja python@3 extract-xiso || brew install cmake ninja python@3
       - name: Download ISO and extract default.xex
         script: |
           mkdir -p game_input/extracted
           curl -L "$ISO_URL" -o game_input/sonicgen.iso
-          7z e game_input/sonicgen.iso -ogame_input/extracted default.xex -r -y
+          ls -lh game_input/sonicgen.iso
+          if command -v extract-xiso >/dev/null 2>&1; then
+            extract-xiso -d game_input/extracted -x game_input/sonicgen.iso
+          else
+            python3 - << 'PY'
+          import struct, sys, os
+          iso_path = "game_input/sonicgen.iso"
+          out_path = "game_input/extracted/default.xex"
+          with open(iso_path, "rb") as f:
+              size = os.path.getsize(iso_path)
+              offsets = [0x0, 0x2080000, 0xFD90000, 0x18300000]
+              base = None
+              for off in offsets:
+                  if off + 32 * 2048 + 20 <= size:
+                      f.seek(off + 32 * 2048)
+                      if f.read(20) == b"MICROSOFT*XBOX*MEDIA":
+                          base = off
+                          break
+              if base is None:
+                  sys.exit("Could not find XDVDFS header in ISO")
+              f.seek(base + 32 * 2048 + 20)
+              root_sec, root_size = struct.unpack("<II", f.read(8))
+              def walk(sec, sz):
+                  if sec == 0 or sz == 0:
+                      return None
+                  f.seek(base + sec * 2048)
+                  data = f.read(sz)
+                  stack = [0]
+                  while stack:
+                      pos = stack.pop()
+                      if pos + 14 > len(data):
+                          continue
+                      l_off, r_off, f_sec, f_sz, attr, n_len = struct.unpack("<HHIIBB", data[pos:pos+14])
+                      name = data[pos+14:pos+14+n_len].decode("latin1", errors="ignore")
+                      if l_off and l_off != 0xFFFF:
+                          stack.append(l_off * 4)
+                      if r_off and r_off != 0xFFFF:
+                          stack.append(r_off * 4)
+                      if attr & 0x10:
+                          res = walk(f_sec, f_sz)
+                          if res:
+                              return res
+                      elif name.lower() == "default.xex":
+                          return (f_sec, f_sz)
+                  return None
+              found = walk(root_sec, root_size)
+              if not found:
+                  sys.exit("default.xex not found inside XISO")
+              f.seek(base + found[0] * 2048)
+              with open(out_path, "wb") as out:
+                  out.write(f.read(found[1]))
+              print(f"Extracted default.xex ({found[1]} bytes)")
+          PY
+          fi
           XEX_PATH=$(find game_input/extracted -iname "default.xex" | head -n 1)
           echo "Found default.xex at: $XEX_PATH"
       - name: Build Sonic Generations iOS
