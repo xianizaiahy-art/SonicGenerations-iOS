@@ -259,7 +259,7 @@ class SonicGenerationsApp : public rex::ReXApp {
            "\n"
            "# The game renders 16:9 and the panel is wider.\n"
            "#   false -> stretch to fill, true -> keep the aspect with side bars\n"
-           "present_letterbox = false\n"
+           "present_letterbox = true\n"
            "\n"
            "# On-screen gamepad: \"auto\" shows it while no controller is connected,\n"
            "# \"on\" always, \"off\" never. touch_controls_opacity (0.1 to 1.0) dims it.\n"
@@ -267,7 +267,7 @@ class SonicGenerationsApp : public rex::ReXApp {
            "\n"
            "# \"60\", \"vsync\" (60 locked to the display refresh) or \"original\"\n"
            "# (the console's 30 FPS).\n"
-           "sg_frame_rate = \"60\"\n";
+           "sg_frame_rate = \"original\"\n";
   }
 
 #endif
@@ -307,7 +307,7 @@ class SonicGenerationsApp : public rex::ReXApp {
     // The Xenos GPU emulation; empty would disable graphics entirely.
     SetDefaultByName("gpu_plugin", "xenos");
     SetDefaultByName("vulkan_log_debug_messages", "false");
-    SetDefaultByName("present_letterbox", "false");
+    SetDefaultByName("present_letterbox", "true");
     // Some titles ask for the profile on the controller's own port and, with
     // only slot 0 signed in, refuse to save; every slot aliases the one local
     // profile.
@@ -320,7 +320,7 @@ class SonicGenerationsApp : public rex::ReXApp {
     // the pixel shader is slow on this GPU: host render targets let the
     // hardware do coverage and blending.
     SetDefaultByName("fsi_sample_mask_from_sample_id", "true");
-    SetDefaultByName("render_target_path_vulkan", "fbo");
+    SetDefaultByName("render_target_path_vulkan", "rov");
 
     // Performance defaults proven on the MC360 and NFSMW ports of this SDK.
     //
@@ -362,7 +362,7 @@ class SonicGenerationsApp : public rex::ReXApp {
     SetDefaultByName("shared_memory_invalidation_widen_kb", "16");
     // Clears through 4x MSAA views of single-sampled targets share one host
     // target instead of copying on every switch (Superstars Tennis port).
-    SetDefaultByName("vulkan_msaa_as_single_sample", "true");
+    SetDefaultByName("vulkan_msaa_as_single_sample", "false");
 #if REX_PLATFORM_IOS
     // iOS pulls 1024 samples per audio request; call the game's mixer once per
     // 256-sample frame as the console does instead of four times back to back
