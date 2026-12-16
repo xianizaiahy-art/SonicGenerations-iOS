@@ -1,0 +1,29 @@
+workflows:
+  build-sonicgen-x360-ios:
+    name: Build Sonic Generations Xbox 360 for iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - x360_secrets
+      xcode: latest
+    scripts:
+      - name: Install build dependencies
+        script: |
+          brew install cmake ninja python@3 p7zip
+      - name: Download ISO and extract default.xex
+        script: |
+          mkdir -p game_input/extracted
+          curl -L "$ISO_URL" -o game_input/sonicgen.iso
+          7z e game_input/sonicgen.iso -ogame_input/extracted default.xex -r -y
+          XEX_PATH=$(find game_input/extracted -iname "default.xex" | head -n 1)
+          echo "Found default.xex at: $XEX_PATH"
+      - name: Build Sonic Generations iOS
+        script: |
+          XEX_PATH=$(find game_input/extracted -iname "default.xex" | head -n 1)
+          JOBS=$(sysctl -n hw.ncpu) bash ios/build.sh "$XEX_PATH"
+      - name: Zip unsigned IPA for Safari download
+        script: |
+          zip -j Sonic-Generations-iOS.zip ios/sonicgenerations/out/Sonic-Generations-iOS.ipa
+    artifacts:
+      - Sonic-Generations-iOS.zip
